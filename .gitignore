@@ -1,0 +1,21 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables
+.env
+
+# Test and coverage files
+.coverage
+htmlcov/
+
+# IDE files
+.vscode/
+.idea/
+
+# Google authentication credentials
+gha-creds-*.json
