@@ -1,0 +1,134 @@
+name: GCP CI-CD Pipeline
+
+on:
+  workflow_dispatch: 
+ # push:
+  #  branches:
+   #   - main
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_ID: gcp-github-actions-cicd-demo
+  REGION: asia-south1
+  REPOSITORY: demo-app-repo
+  SERVICE: demo-flask-app
+  RUNTIME_SERVICE_ACCOUNT: flask-app-runtime@gcp-github-actions-cicd-demo.iam.gserviceaccount.com
+
+jobs:
+
+  build-test-deploy:
+
+    name: Build, Test and Deploy
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+
+      # STEP 1: Checkout source code
+
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+
+      # STEP 2: Setup Python
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+
+      # STEP 3: Install dependencies
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+
+      # STEP 4: Execute unit tests
+
+      - name: Run unit tests
+        run: |
+          python -m unittest discover -s . -p "test_*.py" -v
+
+
+      # STEP 5: Authenticate with Google Cloud
+
+      - name: Authenticate to Google Cloud
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+
+      # STEP 6: Setup Google Cloud CLI
+
+      - name: Setup Google Cloud SDK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/setup-gcloud@v2
+
+
+      # STEP 7: Authenticate Docker with Artifact Registry
+
+      - name: Configure Docker authentication
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          gcloud auth configure-docker \
+            ${{ env.REGION }}-docker.pkg.dev --quiet
+
+
+      # STEP 8: Build Docker image
+
+      - name: Build Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          IMAGE_URI="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.SERVICE }}:${{ github.sha }}"
+
+          docker build -t "$IMAGE_URI" .
+
+          echo "IMAGE_URI=$IMAGE_URI" >> "$GITHUB_ENV"
+
+
+      # STEP 9: Push Docker image
+
+      - name: Push Docker image to Artifact Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push "$IMAGE_URI"
+
+
+      # STEP 10: Deploy to Cloud Run
+
+      - name: Deploy application to Cloud Run
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          gcloud run deploy ${{ env.SERVICE }} \
+            --image "$IMAGE_URI" \
+            --region ${{ env.REGION }} \
+            --platform managed \
+            --service-account ${{ env.RUNTIME_SERVICE_ACCOUNT }} \
+            --port 8080 \
+            --memory 256Mi \
+            --cpu 1 \
+            --max 3 \
+            --allow-unauthenticated \
+            --quiet
+
+
+      # STEP 11: Display deployment URL
+
+      - name: Display deployed application URL
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          gcloud run services describe ${{ env.SERVICE }} \
+            --region ${{ env.REGION }} \
+            --format="value(status.url)"
