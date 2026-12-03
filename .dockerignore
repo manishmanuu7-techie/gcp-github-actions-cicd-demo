@@ -1,0 +1,13 @@
+.git
+.github
+.gitignore
+.dockerignore
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.venv
+venv
+.env
+gha-creds-*.json
+test_app.py
