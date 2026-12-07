@@ -1,0 +1,43 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmed | CloudMart</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header class="navbar">
+        <a href="/" class="logo">Cloud<span>Mart</span></a>
+    </header>
+
+    <main class="container">
+        <section class="empty-cart">
+            <div style="font-size: 64px;">✓</div>
+            <p class="eyebrow">ORDER CONFIRMED</p>
+            <h2>Thank you for shopping with CloudMart!</h2>
+            <p>Your demo order has been placed successfully.</p>
+
+            {% if order_id %}
+                <p><strong>Order ID:</strong> {{ order_id }}</p>
+            {% endif %}
+
+            <p class="demo-note">
+                This is a demonstration application. No real payment was processed.
+            </p>
+
+            <a href="/" class="primary-button">Continue Shopping</a>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <h3>CloudMart</h3>
+        <p>Powered by Flask, Docker and Google Cloud Run.</p>
+        <a href="/health">Application health</a>
+    </footer>
+
+</body>
+</html>
+```
