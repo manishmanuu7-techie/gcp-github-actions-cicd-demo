@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  # means it can read the repo contents like src code and files
 
 env:
   PROJECT_ID: gcp-github-actions-cicd-demo
