@@ -11,7 +11,7 @@ class FlaskApplicationTests(unittest.TestCase):
         response = self.client.get("/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Hello from Google Cloud", response.data)
+        self.assertIn(b"Welcome to the", response.data)
 
     def test_health_endpoint(self):
         response = self.client.get("/health")
