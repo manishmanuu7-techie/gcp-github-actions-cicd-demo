@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart | CloudMart</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <a href="/" class="logo">Cloud<span>Mart</span></a>
+
+        <a href="/" class="primary-button">Continue Shopping</a>
+    </header>
+
+    <main class="container">
+
+        <section class="section-heading">
+            <div>
+                <p class="eyebrow">YOUR SELECTION</p>
+                <h2>Shopping Cart</h2>
+            </div>
+            <span>{{ cart_count }} items</span>
+        </section>
+
+        {% if cart_items %}
+
+        <div class="cart-layout">
+
+            <section class="cart-items">
+
+                {% for item in cart_items %}
+
+                <article class="cart-item">
+
+                    <img src="{{ item.image_url }}"
+                         alt="{{ item.name }}"
+                         class="cart-image">
+
+                    <div class="cart-item-details">
+                        <span class="product-category">
+                            {{ item.category }}
+                        </span>
+
+                        <h3>{{ item.name }}</h3>
+
+                        <p>₹{{ "%.2f"|format(item.price) }} each</p>
+
+                        <p>Quantity: {{ item.quantity }}</p>
+
+                        <strong>
+                            ₹{{ "%.2f"|format(item.item_total) }}
+                        </strong>
+
+                        <form action="/checkout" method="POST">
+                            <!-- Checkout is handled separately below -->
+                        </form>
+
+                        <button class="remove-button"
+                                data-product-id="{{ item.id }}">
+                            Remove
+                        </button>
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </section>
+
+            <aside class="cart-summary">
+
+                <h3>Order Summary</h3>
+
+                <div class="summary-row">
+                    <span>Total items</span>
+                    <strong>{{ cart_count }}</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <strong>₹{{ "%.2f"|format(subtotal) }}</strong>
+                </div>
+
+                <div class="summary-row total-row">
+                    <span>Total</span>
+                    <strong>₹{{ "%.2f"|format(subtotal) }}</strong>
+                </div>
+
+                <form action="/checkout" method="POST">
+                    <button type="submit"
+                            class="checkout-button">
+                        Place Demo Order
+                    </button>
+                </form>
+
+                <p class="demo-note">
+                    This is a demonstration application.
+                    No real payment will be processed.
+                </p>
+
+            </aside>
+
+        </div>
+
+        {% else %}
+
+        <section class="empty-cart">
+            <h2>Your cart is empty</h2>
+            <p>Looks like you haven't added anything yet.</p>
+
+            <a href="/" class="primary-button">
+                Explore products
+            </a>
+        </section>
+
+        {% endif %}
+
+    </main>
+
+    <footer class="footer">
+        <h3>CloudMart</h3>
+        <p>Powered by Flask, Docker and Google Cloud Run.</p>
+        <a href="/health">Application health</a>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+
+</body>
+</html>
