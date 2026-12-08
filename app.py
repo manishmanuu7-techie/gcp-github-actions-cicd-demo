@@ -239,7 +239,7 @@ def home():
 
                 <h1>
                     Welcome to the
-                    <span>Cloud.</span>
+                    <span>Cloud Demo.</span>
                 </h1>
 
                 <p class="description">
