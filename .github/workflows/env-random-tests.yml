@@ -1,0 +1,92 @@
+name: Multi-Env Random Suite Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Target environment ('all' runs dev, test, and uat)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - Dev
+          - Test
+          - Uat
+      test_suite:
+        description: "Test suite to run"
+        required: true
+        default: "smoke"
+        type: choice
+        options:
+          - all
+          - smoke
+          - health
+          - version
+      random_count:
+        description: "Number of random test cases to run per environment (0 = all in suite)"
+        required: true
+        default: "1"
+        type: string
+      random_seed:
+        description: "Optional integer seed (leave blank for fresh random selection)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan-environments:
+    name: Resolve Target Environments
+    runs-on: ubuntu-latest
+    outputs:
+      envs: ${{ steps.set_envs.outputs.envs }}
+    steps:
+      - id: set_envs
+        run: |
+          if [ "${{ inputs.target_environment }}" = "all" ]; then
+            echo 'envs=["dev","test","uat"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "envs=[\"${{ inputs.target_environment }}\"]" >> "$GITHUB_OUTPUT"
+          fi
+
+  run-random-tests:
+    name: Random Tests (${{ matrix.env_name }} / ${{ inputs.test_suite }})
+    needs: plan-environments
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env_name: ${{ fromJson(needs.plan-environments.outputs.envs) }}
+    environment: ${{ matrix.env_name }}
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run randomized test cases on ${{ matrix.env_name }}
+        env:
+          TARGET_URL: ${{ vars.TARGET_URL }}
+          ENV_NAME: ${{ vars.ENV_NAME }}
+        run: |
+          SEED_ARG=""
+          if [ -n "${{ inputs.random_seed }}" ]; then
+            SEED_ARG="--seed ${{ inputs.random_seed }}"
+          fi
+          python scripts/run_random_tests.py \
+            --start-dir tests \
+            --pattern "test_*.py" \
+            --suite "${{ inputs.test_suite }}" \
+            --count "${{ inputs.random_count }}" \
+            $SEED_ARG
