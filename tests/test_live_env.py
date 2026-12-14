@@ -1,4 +1,5 @@
 import os
+import json
 import unittest
 import urllib.error
 import urllib.request
@@ -49,6 +50,7 @@ class HealthSuiteTests(unittest.TestCase):
     def test_health_status_up(self):
         status, body = fetch("/health")
         self.assertEqual(status, 200, f"[{self.env_name}] /health returned {status}")
+        data = json.loads(body)
         self.assertIn('"status": "UP"', body)
 
     def test_health_app_name(self):
