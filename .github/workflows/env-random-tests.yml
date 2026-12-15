@@ -1,4 +1,4 @@
-name: Multi-Env Random Suite Runner
+name: Testing pipeline
 
 on:
   workflow_dispatch:
