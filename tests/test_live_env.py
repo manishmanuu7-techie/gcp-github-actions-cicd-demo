@@ -51,7 +51,7 @@ class HealthSuiteTests(unittest.TestCase):
         status, body = fetch("/health")
         self.assertEqual(status, 200, f"[{self.env_name}] /health returned {status}")
         data = json.loads(body)
-        self.assertIn('"status": "UP"', body)
+        self.assertEqual(data.get("status"), "UP")
 
     def test_health_app_name(self):
         status, body = fetch("/health")
