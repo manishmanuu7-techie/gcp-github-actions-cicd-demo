@@ -122,3 +122,17 @@ jobs:
             --suite "${{ inputs.test_suite }}" \
             --count "${{ inputs.random_count }}" \
             $SEED_ARG
+  #notify-email:
+   # name: Send Email Notification
+   # needs: run-random-tests
+   # if: always()
+   # runs-on: ubuntu-latest
+   # steps:
+     # - name: Determine overall status
+       # id: status
+       # run: |
+         # if [ "${{ needs.run-random-tests.result }}" = "success" ]; then
+          #  echo "status_label=SUCCEEDED" >> "$GITHUB_OUTPUT"
+         # else
+          #  echo "status_label=FAILED (${{ needs.run-random-tests.result }})" >> "$GITHUB_OUTPUT"
+          #fi
