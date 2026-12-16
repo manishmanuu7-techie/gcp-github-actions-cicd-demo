@@ -4,15 +4,24 @@ on:
   workflow_dispatch:
     inputs:
       target_environment:
-        description: "Target environment ('all' runs dev, test, and uat)"
+        description: "Target environment ('all' runs Dev, Test, and Uat)"
         required: true
-        default: "all"
+        default: "Test"
         type: choice
         options:
           - all
           - Dev
           - Test
           - Uat
+      region:
+        description: "Region to run ('all' runs both germany and uk)"
+        required: true
+        default: "germany"
+        type: choice
+        options:
+          - germany
+          - uk
+          - all
       test_suite:
         description: "Test suite to run"
         required: true
@@ -24,7 +33,7 @@ on:
           - health
           - version
       random_count:
-        description: "Number of random test cases to run per environment (0 = all in suite)"
+        description: "Number of random test cases to run (0 = all in suite)"
         required: true
         default: "1"
         type: string
@@ -38,28 +47,37 @@ permissions:
   contents: read
 
 jobs:
-  plan-environments:
-    name: Resolve Target Environments
+  plan-targets:
+    name: Resolve Environments and Regions
     runs-on: ubuntu-latest
     outputs:
-      envs: ${{ steps.set_envs.outputs.envs }}
+      envs: ${{ steps.set_targets.outputs.envs }}
+      regions: ${{ steps.set_targets.outputs.regions }}
     steps:
-      - id: set_envs
+      - name: Build env and region lists
+        id: set_targets
         run: |
           if [ "${{ inputs.target_environment }}" = "all" ]; then
-            echo 'envs=["dev","test","uat"]' >> "$GITHUB_OUTPUT"
+            echo 'envs=["Dev","Test","Uat"]' >> "$GITHUB_OUTPUT"
           else
             echo "envs=[\"${{ inputs.target_environment }}\"]" >> "$GITHUB_OUTPUT"
           fi
 
+          if [ "${{ inputs.region }}" = "all" ]; then
+            echo 'regions=["germany","uk"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "regions=[\"${{ inputs.region }}\"]" >> "$GITHUB_OUTPUT"
+          fi
+
   run-random-tests:
-    name: Random Tests (${{ matrix.env_name }} / ${{ inputs.test_suite }})
-    needs: plan-environments
+    name: Random Tests (${{ matrix.env_name }} | ${{ matrix.region }} | ${{ inputs.test_suite }})
+    needs: plan-targets
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        env_name: ${{ fromJson(needs.plan-environments.outputs.envs) }}
+        env_name: ${{ fromJson(needs.plan-targets.outputs.envs) }}
+        region: ${{ fromJson(needs.plan-targets.outputs.regions) }}
     environment: ${{ matrix.env_name }}
     steps:
       - name: Checkout source code
@@ -75,15 +93,29 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run randomized test cases on ${{ matrix.env_name }}
+      - name: Run randomized test cases on ${{ matrix.env_name }} (${{ matrix.region }})
         env:
-          TARGET_URL: ${{ vars.TARGET_URL }}
+          GERMANY_URL: ${{ vars.GERMANY_URL }}
+          UK_URL: ${{ vars.UK_URL }}
           ENV_NAME: ${{ vars.ENV_NAME }}
+          REGION: ${{ matrix.region }}
         run: |
+          if [ "$REGION" = "germany" ]; then
+            export ACTIVE_URL="$GERMANY_URL"
+          elif [ "$REGION" = "uk" ]; then
+            export ACTIVE_URL="$UK_URL"
+          else
+            echo "Unknown region: $REGION"
+            exit 1
+          fi
+
+          echo "Running ENV=$ENV_NAME | REGION=$REGION | SUITE=${{ inputs.test_suite }} | URL=$ACTIVE_URL"
+
           SEED_ARG=""
           if [ -n "${{ inputs.random_seed }}" ]; then
             SEED_ARG="--seed ${{ inputs.random_seed }}"
           fi
+
           python scripts/run_random_tests.py \
             --start-dir tests \
             --pattern "test_*.py" \
