@@ -6,9 +6,9 @@ import urllib.request
 
 
 def get_url(path: str) -> str:
-    base = os.environ.get("TARGET_URL", "").rstrip("/")
+    base = (os.environ.get("ACTIVE_URL") or os.environ.get("TARGET_URL") or "").rstrip("/")
     if not base:
-        raise RuntimeError("TARGET_URL environment variable is not set")
+        raise RuntimeError("ACTIVE_URL or TARGET_URL environment variable is not set")
     return f"{base}{path}"
 
 
