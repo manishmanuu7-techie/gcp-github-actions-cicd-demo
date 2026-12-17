@@ -132,7 +132,7 @@ jobs:
         id: status
         run: |
           if [ "${{ needs.run-random-tests.result }}" = "success" ]; then
-            echo "status_label=SUCCEEDED" >> "$GITHUB_OUTPUT"
+            echo "status_label=PASSED" >> "$GITHUB_OUTPUT"
           else
             echo "status_label=FAILED (${{ needs.run-random-tests.result }})" >> "$GITHUB_OUTPUT"
           fi
